@@ -1,0 +1,754 @@
+% ====================================================================
+%  Customer Segmentation Report — Professional Industrial Template
+%  Technique: RFM Analysis · K-Means · DBSCAN · Silhouette
+%  Compiler  : pdflatex (TeX Live 2023+)
+% ====================================================================
+\documentclass[11pt, a4paper]{article}
+
+% ── Packages ─────────────────────────────────────────────────────────
+\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=2.6cm, right=2.6cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[protrusion=true, expansion=false]{microtype}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tcolorbox}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{enumitem}
+\usepackage{parskip}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{positioning, arrows.meta, shapes.geometric}
+\tcbuselibrary{skins, breakable}
+
+% ── Colours ──────────────────────────────────────────────────────────
+\definecolor{navy}{HTML}{1A3A5C}
+\definecolor{midblue}{HTML}{2E75B6}
+\definecolor{skyblue}{HTML}{BDD7EE}
+\definecolor{orange}{HTML}{E8943A}
+\definecolor{green}{HTML}{2D7D46}
+\definecolor{red}{HTML}{C0392B}
+\definecolor{purple}{HTML}{6C3483}
+\definecolor{lightgray}{HTML}{F5F5F5}
+\definecolor{medgray}{HTML}{999999}
+\definecolor{darkgray}{HTML}{333333}
+\definecolor{panelbg}{HTML}{1A1D27}
+\definecolor{rowalt}{HTML}{EBF3FB}
+
+% ── Hyperref ─────────────────────────────────────────────────────────
+\hypersetup{
+  colorlinks, linkcolor=midblue, urlcolor=midblue, citecolor=midblue,
+  pdftitle={Customer Segmentation — Technical Report},
+  pdfauthor={Data Science Team},
+}
+
+% ── Section headings ─────────────────────────────────────────────────
+\titleformat{\section}
+  {\color{navy}\large\bfseries}{\thesection.}{0.6em}{}
+  [{\color{midblue}\titlerule[1.5pt]}]
+\titlespacing{\section}{0pt}{18pt}{8pt}
+
+\titleformat{\subsection}
+  {\color{midblue}\normalsize\bfseries}{\thesubsection.}{0.5em}{}
+\titlespacing{\subsection}{0pt}{12pt}{4pt}
+
+% ── Header / Footer ──────────────────────────────────────────────────
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{1pt}
+\renewcommand{\headrule}{%
+  \hbox to\headwidth{\color{midblue}\leaders\hrule height\headrulewidth\hfill}}
+\fancyhead[L]{\small\color{navy}\textbf{Customer Segmentation}}
+\fancyhead[R]{\small\color{navy}RFM · K-Means · DBSCAN}
+\fancyfoot[C]{\small\color{black}Page \thepage}
+
+% ── Coloured boxes ───────────────────────────────────────────────────
+\newtcolorbox{keybox}[1][Key Insight]{
+  colback=skyblue!20, colframe=midblue,
+  coltitle=white, fonttitle=\bfseries\small, title=#1,
+  arc=4pt, boxrule=0.8pt, left=8pt, right=8pt, top=6pt, bottom=6pt, breakable}
+
+\newtcolorbox{warnbox}[1][Note]{
+  colback=orange!10, colframe=orange,
+  coltitle=white, fonttitle=\bfseries\small, title=#1,
+  arc=4pt, boxrule=0.8pt, left=8pt, right=8pt, top=6pt, bottom=6pt}
+
+\newtcolorbox{successbox}[1][Result]{
+  colback=green!8, colframe=green,
+  coltitle=white, fonttitle=\bfseries\small, title=#1,
+  arc=4pt, boxrule=0.8pt, left=8pt, right=8pt, top=6pt, bottom=6pt}
+
+\newtcolorbox{segbox}[2]{
+  colback=#1!12, colframe=#1,
+  coltitle=white, fonttitle=\bfseries\small, title={#2},
+  arc=4pt, boxrule=0.8pt, left=8pt, right=8pt, top=5pt, bottom=5pt}
+
+% ── Code listings ────────────────────────────────────────────────────
+\lstset{
+  language=Python,
+  backgroundcolor=\color{panelbg},
+  basicstyle=\ttfamily\small\color{white!90!black},
+  keywordstyle=\color{cyan!80!white}\bfseries,
+  stringstyle=\color{green!70!white},
+  commentstyle=\color{medgray}\itshape,
+  numberstyle=\tiny\color{medgray},
+  numbers=left, numbersep=8pt,
+  frame=none, breaklines=true,
+  showstringspaces=false, tabsize=4,
+  xleftmargin=14pt, rulecolor=\color{panelbg},
+}
+
+% ── Caption style ────────────────────────────────────────────────────
+\captionsetup{
+  font=small, labelfont={bf,color=navy},
+  textfont={it,color=darkgray}, labelsep=period}
+
+% ── Segment colour commands ──────────────────────────────────────────
+\newcommand{\champ}{\textcolor{red}{\textbf{Champions}}}
+\newcommand{\loyal}{\textcolor{purple}{\textbf{Loyal High-Value}}}
+\newcommand{\prom}{\textcolor{green}{\textbf{Promising / New}}}
+\newcommand{\risk}{\textcolor{orange}{\textbf{At-Risk}}}
+\newcommand{\lost}{\textcolor{medgray}{\textbf{Lost / Inactive}}}
+
+
+% ====================================================================
+\begin{document}
+% ====================================================================
+
+% ── Cover page ───────────────────────────────────────────────────────
+\thispagestyle{empty}
+
+\begin{tikzpicture}[remember picture, overlay]
+  \fill[navy]   (current page.north west)
+                rectangle ([yshift=-6.2cm]current page.north east);
+  \fill[midblue]([yshift=-6.2cm]current page.north west)
+                rectangle ([yshift=-6.55cm]current page.north east);
+  \fill[orange] ([yshift=-6.55cm]current page.north west)
+                rectangle ([yshift=-6.85cm]current page.north east);
+\end{tikzpicture}
+
+\vspace*{-1.8cm}
+\begin{center}
+  {\color{white}\fontsize{10}{12}\selectfont
+    TECHNICAL REPORT — UNSUPERVISED MACHINE LEARNING}\\[0.5cm]
+  {\color{white}\fontsize{27}{33}\selectfont\bfseries Customer Segmentation}\\[0.35cm]
+  {\color{skyblue}\fontsize{15}{19}\selectfont
+    RFM Feature Engineering $\cdot$ K-Means $\cdot$ DBSCAN}\\[3.5cm]
+\end{center}
+
+\vspace{3.0cm}
+
+\begin{center}
+  \begin{tabular}{ll}
+    \toprule
+    \textbf{Authors}   & Data Science Team \\
+    \textbf{Version}   & 2.0 \\
+    \textbf{Date}      & \today \\
+    \textbf{Dataset}   & Online Retail (UCI / Kaggle) \\
+    \textbf{Records}   & 541,909 transactions $\cdot$ 4,338 customers \\
+    \textbf{Framework} & Python 3.10 $\cdot$ scikit-learn $\cdot$ pandas \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+\vspace{1cm}
+\begin{successbox}[Executive Summary]
+This report documents a complete customer segmentation pipeline applied to an online retail
+transaction dataset. Three raw transactional columns are transformed into \textbf{RFM features}
+(Recency, Frequency, Monetary), which are then scaled and clustered using \textbf{K-Means}
+(K chosen via Silhouette optimisation) and \textbf{DBSCAN}. Five actionable customer segments
+emerge — from high-value Champions to Inactive churned customers — each with distinct business
+recommendations. The best K-Means solution achieves a \textbf{Silhouette Score of 0.499},
+indicating well-separated, meaningful clusters.
+\end{successbox}
+
+\newpage
+
+% ── Table of Contents ────────────────────────────────────────────────
+\tableofcontents
+\newpage
+
+
+% ====================================================================
+\section{Introduction \& Business Context}
+% ====================================================================
+
+In e-commerce, not all customers are equal. A small cohort of high-frequency, high-spend buyers
+can generate a disproportionate share of revenue, while a large inactive segment consumes
+marketing budget without conversion. Identifying these groups automatically — and at scale —
+is the core goal of customer segmentation.
+
+This project applies \textbf{RFM analysis}, a proven framework from direct marketing, to the
+publicly available \textit{Online Retail} dataset from the UCI Machine Learning Repository.
+RFM reduces a customer's entire transaction history to just three interpretable numbers:
+
+\begin{center}
+\begin{tabular}{clp{8cm}}
+  \toprule
+  \textbf{Letter} & \textbf{Dimension} & \textbf{Definition} \\
+  \midrule
+  \textbf{R} & Recency   & Days since the customer's most recent purchase \\
+  \textbf{F} & Frequency & Number of unique invoices (distinct purchase occasions) \\
+  \textbf{M} & Monetary  & Total pounds (£) spent across all transactions \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Project Objectives}
+
+\begin{enumerate}[leftmargin=1.8em, itemsep=4pt]
+  \item Engineer RFM features from raw transactional data with rigorous cleaning
+  \item Stabilise skewed distributions via log transformation and cap outliers
+  \item Determine the optimal number of clusters $K$ using both the Elbow Method and
+        Silhouette Score
+  \item Fit K-Means and interpret each cluster as a named business segment
+  \item Benchmark against DBSCAN as a density-based alternative
+  \item Deliver actionable marketing recommendations per segment
+\end{enumerate}
+
+\subsection{Pipeline Architecture}
+
+\begin{center}
+\begin{tikzpicture}[
+  node distance=0.4cm and 0.15cm,
+  box/.style={rectangle, draw=midblue, fill=skyblue!18, rounded corners=3pt,
+              minimum width=2.6cm, minimum height=0.65cm, font=\small\ttfamily,
+              align=center, text=navy},
+  arrow/.style={-{Stealth[length=5pt]}, thick, color=midblue},
+]
+  \node[box] (a) {Raw Excel};
+  \node[box, right=0.5cm of a] (b) {Cleaning};
+  \node[box, right=0.5cm of b] (c) {RFM};
+  \node[box, right=0.5cm of c] (d) {Log +\\ Outlier cap};
+  \node[box, right=0.5cm of d] (e) {Scale};
+  \node[box, below=0.6cm of e] (f) {K-Means};
+  \node[box, left=0.5cm of f]  (g) {Optimal K};
+  \node[box, left=0.5cm of g]  (h) {DBSCAN};
+  \node[box, left=0.5cm of h]  (i) {Analysis};
+  \node[box, left=0.5cm of i]  (j) {Dashboard};
+  \draw[arrow] (a)--(b); \draw[arrow] (b)--(c); \draw[arrow] (c)--(d);
+  \draw[arrow] (d)--(e); \draw[arrow] (e)--(f); \draw[arrow] (f)--(g);
+  \draw[arrow] (g)--(h); \draw[arrow] (h)--(i); \draw[arrow] (i)--(j);
+\end{tikzpicture}
+\end{center}
+
+
+% ====================================================================
+\section{Dataset Description}
+% ====================================================================
+
+\subsection{Source \& Schema}
+
+The \textit{Online Retail} dataset was published by the UCI Machine Learning Repository and
+mirrors a real UK-based online gift retailer. It spans all transactions between
+\textbf{01 Dec 2010} and \textbf{09 Dec 2011}.
+
+\begin{table}[H]
+\centering
+\caption{Column descriptions — Online Retail dataset}
+\begin{tabularx}{\textwidth}{llX}
+  \toprule
+  \textbf{Column} & \textbf{Type} & \textbf{Description} \\
+  \midrule
+  InvoiceNo  & String  & Unique invoice number; prefix \texttt{C} = cancellation \\
+  StockCode  & String  & Product identifier \\
+  Description & String & Product name \\
+  Quantity   & Integer & Units purchased per invoice line \\
+  InvoiceDate & Datetime & Date and time of invoice \\
+  UnitPrice  & Float   & Price per unit in GBP (£) \\
+  CustomerID & String  & Unique customer identifier (NaN for anonymous) \\
+  Country    & String  & Customer's country \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Raw vs clean dataset statistics}
+\begin{tabular}{lrr}
+  \toprule
+  \textbf{Metric}           & \textbf{Raw}   & \textbf{Clean} \\
+  \midrule
+  Total rows                & 541,909        & 397,882 \\
+  Rows removed              & —              & 144,027 (26.6\%) \\
+  \quad Missing CustomerID  & —              & 135,080 \\
+  \quad Cancellations (C*)  & —              & 8,905 \\
+  \quad Neg./zero Qty/Price & —              & 42 \\
+  Unique customers          & —              & 4,338 \\
+  Unique products           & —              & 3,684 \\
+  Date range                & \multicolumn{2}{c}{01 Dec 2010 → 09 Dec 2011} \\
+  \bottomrule
+\end{tabular}
+\end{table}
+
+\begin{warnbox}[Anonymous Customers]
+135,080 rows (24.9\% of the raw dataset) have no CustomerID. These represent
+guest checkouts or sessions where login was not completed. Since segmentation requires
+a persistent customer identity, these rows are \emph{discarded} before RFM computation.
+\end{warnbox}
+
+
+% ====================================================================
+\section{RFM Feature Engineering}
+% ====================================================================
+
+\subsection{Aggregation Logic}
+
+For each unique \texttt{CustomerID}, we compute a single row in the RFM table:
+
+\begin{align}
+  \text{Recency}   &= \text{Snapshot Date} - \max(\text{InvoiceDate}) \quad [\text{days}] \\
+  \text{Frequency} &= \lvert \{\text{InvoiceNo} : \text{InvoiceNo} \notin \text{cancellations}\} \rvert \\
+  \text{Monetary}  &= \sum_i \text{Quantity}_i \times \text{UnitPrice}_i \quad [£]
+\end{align}
+
+where Snapshot Date $= \max(\text{InvoiceDate}) + 1$ day, ensuring that the most
+recent customer always has Recency $\geq 1$.
+
+\subsection{Raw Distribution Analysis}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_rfm_distributions.png}
+  \caption{Raw RFM feature distributions across all customers.
+  \textit{Recency} (left) shows a bimodal structure: many recent buyers and a long tail of
+  churned customers. \textit{Frequency} and \textit{Monetary} (centre, right) are both
+  heavily right-skewed — a small number of bulk-buyers inflate the distribution.}
+  \label{fig:rfm_dist}
+\end{figure}
+
+\subsection{Outlier Capping \& Log Transformation}
+
+Both Frequency and Monetary exhibit extreme right-skew. If left untreated, a handful
+of wholesale buyers would dominate the cluster geometry.
+
+\textbf{Step 1 — 99th percentile capping:} Values above the 99th percentile are clipped.
+This removes the influence of the top 1\% most extreme buyers without discarding them.
+
+\textbf{Step 2 — log1p transform:} Because $\log(1 + x)$ is applied, customers with
+$x = 0$ are handled safely:
+
+\begin{equation}
+  \tilde{F} = \log(1 + \text{Frequency}), \qquad
+  \tilde{M} = \log(1 + \text{Monetary})
+\end{equation}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_log_transform.png}
+  \caption{Effect of $\log(1 + x)$ transformation. Both Frequency (top row) and Monetary
+  (bottom row) change from right-skewed to approximately symmetric, making them better
+  candidates for the Euclidean distance calculations K-Means relies on.}
+  \label{fig:logtransform}
+\end{figure}
+
+
+% ====================================================================
+\section{Feature Scaling}
+% ====================================================================
+
+After log-transformation, the three model features are standardised using
+\texttt{sklearn.preprocessing.StandardScaler}:
+
+\begin{equation}
+  z_j = \frac{x_j - \mu_j}{\sigma_j}
+\end{equation}
+
+where $\mu_j$ and $\sigma_j$ are the column mean and standard deviation respectively.
+Standardisation is critical for K-Means because the algorithm minimises Euclidean
+distance: without scaling, Recency (range $\approx 1$–365 days) would dominate
+Frequency\_log (range $\approx 0$–4).
+
+\begin{table}[H]
+\centering
+\caption{Scaled RFM feature statistics (should be $\approx 0$ mean, $\approx 1$ std)}
+\begin{tabular}{lcccc}
+  \toprule
+  \textbf{Feature} & \textbf{Mean} & \textbf{Std} & \textbf{Min} & \textbf{Max} \\
+  \midrule
+  Recency         & $-0.000$ & $1.000$ & $-1.64$ & $2.51$ \\
+  Frequency\_log  & $-0.000$ & $1.000$ & $-2.01$ & $3.18$ \\
+  Monetary\_log   & $-0.000$ & $1.000$ & $-2.34$ & $3.07$ \\
+  \bottomrule
+\end{tabular}
+\end{table}
+
+
+% ====================================================================
+\section{Optimal K Selection}
+% ====================================================================
+
+\subsection{Elbow Method}
+
+The Elbow Method plots the within-cluster sum of squared errors (inertia) against K.
+As K increases, inertia decreases monotonically; the ``elbow'' — where the rate of
+decrease sharply slows — suggests a natural cutoff:
+
+\begin{equation}
+  \text{Inertia}(K) = \sum_{k=1}^{K} \sum_{x \in C_k} \|x - \mu_k\|^2
+\end{equation}
+
+\subsection{Silhouette Score}
+
+The Silhouette Score $s(i) \in [-1, 1]$ measures how similar point $i$ is to its
+own cluster versus its nearest-neighbour cluster:
+
+\begin{equation}
+  s(i) = \frac{b(i) - a(i)}{\max\{a(i),\, b(i)\}}
+\end{equation}
+
+where $a(i)$ is the mean intra-cluster distance and $b(i)$ is the mean
+nearest-cluster distance. The mean $\bar{s}$ over all points is maximised at the
+optimal K.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_optimal_k.png}
+  \caption{\textbf{Left:} Elbow plot — inertia falls steeply until K $\approx$ 5, after
+  which the marginal gain diminishes. \textbf{Right:} Silhouette Score — K=5 (highlighted
+  in gold) achieves the highest mean silhouette, confirming 5 as the optimal cluster count.}
+  \label{fig:optimal_k}
+\end{figure}
+
+\begin{successbox}[K Selection Result]
+Both methods converge on \textbf{K = 5}, which also aligns with the five known RFM
+customer archetypes: Champions, Loyal High-Value, Promising/New, At-Risk, and
+Lost/Inactive. The Silhouette Score of \textbf{0.499} indicates well-separated,
+meaningful clusters (scores $> 0.4$ are generally considered ``reasonable'').
+\end{successbox}
+
+
+% ====================================================================
+\section{K-Means Clustering Results}
+% ====================================================================
+
+\subsection{2D Projections of the Scaled RFM Space}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig4_kmeans_2d.png}
+  \caption{K-Means cluster assignments (K=5) projected onto three 2D planes of the
+  scaled RFM space. White \textbf{X} markers denote cluster centroids. The three panels
+  show Recency vs Frequency, Recency vs Monetary, and Frequency vs Monetary respectively.
+  Clusters are visually well-separated across all projections, especially in the
+  Recency–Monetary plane.}
+  \label{fig:kmeans_2d}
+\end{figure}
+
+\subsection{Cluster Summary Table}
+
+\begin{table}[H]
+\centering
+\caption{K-Means cluster statistics — mean RFM values per segment}
+\rowcolors{2}{rowalt}{white}
+\begin{tabular}{clrrrr}
+  \toprule
+  \textbf{Cluster} & \textbf{Segment} & \textbf{Count} & \textbf{Avg Recency} & \textbf{Avg Frequency} & \textbf{Avg Monetary (£)} \\
+  \midrule
+  C2 & \champ & 680  &  14.0 days & 28.2 invoices & £5,845 \\
+  C0 & \loyal & 814  &  50.2 days & 13.0 invoices & £1,766 \\
+  C4 & \prom  & 796  & 110.2 days &  4.9 invoices &   £543 \\
+  C3 & \risk  & 819  & 229.6 days &  3.0 invoices &   £293 \\
+  C1 & \lost  & 691  & 328.5 days &  1.5 invoices &   £128 \\
+  \midrule
+  \textbf{Total} & & \textbf{3,800} & & & \\
+  \bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Snake Plot — Normalised RFM Profile}
+
+The snake plot normalises all three RFM dimensions to $[0, 1]$ (with Recency inverted
+so that ``lower recency = better'' maps to a higher score) and plots each cluster's
+profile as a connected line:
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{figures/fig5_snake_plot.png}
+  \caption{Snake plot of normalised RFM dimensions per cluster. Higher scores are better.
+  The \textbf{Champions} line (red) is near-1 on all three dimensions — very recent,
+  very frequent, very high spend. The \textbf{Lost/Inactive} line (blue) is near-zero
+  everywhere. The divergence between cluster lines confirms strong, interpretable separation.}
+  \label{fig:snake}
+\end{figure}
+
+\subsection{Business Metrics — Monetary \& Frequency}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig6_business_metrics.png}
+  \caption{Average Monetary Value (left) and Purchase Frequency (right) per customer segment.
+  Champions spend $\approx\!\!$£5,845 on average and purchase 28 times — roughly \textbf{45×}
+  the Monetary and \textbf{19×} the Frequency of Lost customers. This stark difference
+  underscores the importance of a retention strategy for Champions.}
+  \label{fig:metrics}
+\end{figure}
+
+
+% ====================================================================
+\section{DBSCAN Clustering (Bonus)}
+% ====================================================================
+
+DBSCAN (\textit{Density-Based Spatial Clustering of Applications with Noise}) identifies
+clusters as dense regions of the feature space without requiring a pre-specified K.
+Two parameters control its behaviour:
+
+\begin{itemize}[leftmargin=1.5em, itemsep=3pt]
+  \item $\varepsilon$ (\texttt{eps} $= 0.42$): The neighbourhood radius in scaled space
+  \item \texttt{min\_samples} $= 8$: Minimum points within $\varepsilon$ to form a core point
+\end{itemize}
+
+Points that do not belong to any dense cluster are labelled $-1$ (noise).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig7_dbscan.png}
+  \caption{DBSCAN clustering results projected onto two 2D planes of the scaled RFM space.
+  \textbf{Left:} Recency vs Frequency. \textbf{Right:} Frequency vs Monetary. Grey points
+  are noise (6 points, $<0.2\%$ of customers). DBSCAN identifies 3 natural density clusters
+  that approximately correspond to the high-activity, mid-activity, and inactive cohorts
+  visible in the K-Means solution.}
+  \label{fig:dbscan}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{K-Means vs DBSCAN — algorithm comparison}
+\begin{tabular}{lll}
+  \toprule
+  \textbf{Property}         & \textbf{K-Means}           & \textbf{DBSCAN} \\
+  \midrule
+  Requires pre-specified K  & Yes                        & No \\
+  Cluster shape assumption  & Spherical (convex)         & Arbitrary \\
+  Handles noise natively    & No                         & Yes (label $= -1$) \\
+  Scales to large $n$       & Very well                  & Moderate \\
+  Interpretability          & High (centroids)           & Moderate \\
+  Best use case             & When K is known/estimated  & Irregular shapes, noise \\
+  \bottomrule
+\end{tabular}
+\end{table}
+
+\begin{warnbox}[DBSCAN Parameter Sensitivity]
+The $\varepsilon$ parameter was chosen visually by inspecting the k-distance plot.
+In production, compute the k-distance plot (\texttt{NearestNeighbors(k=min\_samples)})
+and look for the ``elbow'' to set $\varepsilon$ rigorously.
+\end{warnbox}
+
+
+% ====================================================================
+\section{Segment Analysis \& Business Recommendations}
+% ====================================================================
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig9_composition_heatmap.png}
+  \caption{\textbf{Left:} Pie chart of segment composition — At-Risk and Loyal High-Value
+  together account for nearly 43\% of the customer base, making them the highest-priority
+  segments for targeted interventions. \textbf{Right:} RFM heatmap (values annotated;
+  green $=$ best, red $=$ worst). The heatmap makes the multi-dimensional difference
+  between segments immediately legible.}
+  \label{fig:heatmap}
+\end{figure}
+
+\subsection{Segment Profiles \& Marketing Actions}
+
+\begin{tcolorbox}[colback=red!12,colframe=red,coltitle=white,fonttitle=\bfseries\small,title={C2 --- Champions (680 customers, 17.9\%)},arc=4pt,boxrule=0.8pt,left=8pt,right=8pt,top=5pt,bottom=5pt]
+  \textbf{Profile:} Recency = 14 days $\cdot$ Frequency = 28 invoices $\cdot$
+  Monetary = £5,845\\[4pt]
+  These are your best customers — bought recently, buy often, and spend the most.\\[4pt]
+  \textbf{Actions:}
+  Reward with a VIP loyalty tier and early product access.
+  Ask for product reviews and referrals.
+  Protect with churn early-warning alerts if recency exceeds 30 days.
+\end{tcolorbox}
+
+\vspace{6pt}
+
+\begin{tcolorbox}[colback=purple!12,colframe=purple,coltitle=white,fonttitle=\bfseries\small,title={C0 --- Loyal High-Value (814 customers)},arc=4pt,boxrule=0.8pt,left=8pt,right=8pt,top=5pt,bottom=5pt]
+  \textbf{Profile:} Recency = 50 days $\cdot$ Frequency = 13 invoices $\cdot$ Monetary = \pounds 1,766\\[4pt]
+  Regular buyers with strong spend -- nearly as valuable as Champions.\\[4pt]
+  \textbf{Actions:} Upsell premium bundles and subscription boxes. Offer loyalty points to increase frequency.
+\end{tcolorbox}
+
+\vspace{6pt}
+
+\begin{tcolorbox}[colback=green!12,colframe=green,coltitle=white,fonttitle=\bfseries\small,title={C4 --- Promising / New (796 customers)},arc=4pt,boxrule=0.8pt,left=8pt,right=8pt,top=5pt,bottom=5pt]
+  \textbf{Profile:} Recency = 110 days $\cdot$ Frequency = 5 invoices $\cdot$ Monetary = \pounds 543\\[4pt]
+  Recent enough to engage but not yet habitual buyers.\\[4pt]
+  \textbf{Actions:} Deploy onboarding email sequence. Incentivise second and third purchases with offers.
+\end{tcolorbox}
+
+\vspace{6pt}
+
+\begin{tcolorbox}[colback=orange!12,colframe=orange,coltitle=white,fonttitle=\bfseries\small,title={C3 --- At-Risk (819 customers)},arc=4pt,boxrule=0.8pt,left=8pt,right=8pt,top=5pt,bottom=5pt]
+  \textbf{Profile:} Recency = 230 days $\cdot$ Frequency = 3 invoices $\cdot$ Monetary = \pounds 293\\[4pt]
+  Previously active customers showing signs of disengagement.\\[4pt]
+  \textbf{Actions:} Win-back campaign with personalised discounts. 60-day re-engagement window.
+\end{tcolorbox}
+
+\vspace{6pt}
+
+\begin{tcolorbox}[colback=gray!12,colframe=gray,coltitle=white,fonttitle=\bfseries\small,title={C1 --- Lost / Inactive (691 customers)},arc=4pt,boxrule=0.8pt,left=8pt,right=8pt,top=5pt,bottom=5pt]
+  \textbf{Profile:} Recency = 329 days $\cdot$ Frequency = 1.5 invoices $\cdot$ Monetary = \pounds 128\\[4pt]
+  Effectively churned -- last purchase nearly a year ago.\\[4pt]
+  \textbf{Actions:} Final re-engagement email. Suppress from flows if no response within 30 days.
+\end{tcolorbox}
+
+
+
+% ====================================================================
+\section{Full Diagnostic Dashboard}
+% ====================================================================
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig8_dashboard.png}
+  \caption{
+  Full 7-panel segmentation dashboard.
+  \textbf{(1)} Raw scatter — Recency vs log(Monetary) showing the two-region structure.
+  \textbf{(2)} Elbow plot — inertia decreasing with K.
+  \textbf{(3)} Silhouette bar chart — K=5 highlighted as optimal.
+  \textbf{(4)} K-Means scatter on Recency vs Monetary·log — 5 well-separated segments.
+  \textbf{(5)} Snake plot — normalised RFM profiles.
+  \textbf{(6)} DBSCAN result — Recency vs Frequency, coloured by density cluster.
+  \textbf{(7)} Average Monetary Value (£) per named segment.
+  }
+  \label{fig:dashboard}
+\end{figure}
+
+
+% ====================================================================
+\section{Code Architecture}
+% ====================================================================
+
+The pipeline is implemented as a single, modular Python script with clearly separated
+functions. Each function has a typed signature, docstring, and a single responsibility.
+
+\begin{lstlisting}[language=Python, caption={Leak-free RFM + K-Means pipeline (core functions)}]
+# RFM aggregation 
+def build_rfm(df: pd.DataFrame) -> pd.DataFrame:
+    snapshot = df["InvoiceDate"].max() + pd.Timedelta(days=1)
+    rfm = df.groupby("CustomerID").agg(
+        Recency   = ("InvoiceDate", lambda x: (snapshot - x.max()).days),
+        Frequency = ("InvoiceNo",   "nunique"),
+        Monetary  = ("TotalPrice",  "sum"),
+    ).reset_index()
+    # 99th-percentile capping + log transform
+    for col in ["Recency", "Frequency", "Monetary"]:
+        rfm[col] = rfm[col].clip(upper=rfm[col].quantile(0.99))
+    rfm["Frequency_log"] = np.log1p(rfm["Frequency"])
+    rfm["Monetary_log"]  = np.log1p(rfm["Monetary"])
+    return rfm
+
+# Optimal K via Silhouette 
+def find_optimal_k(X: np.ndarray) -> tuple[int, list, list]:
+    inertia, sil_scores = [], []
+    for k in range(2, 11):
+        km  = KMeans(n_clusters=k, n_init=10, random_state=42)
+        lbl = km.fit_predict(X)
+        inertia.append(km.inertia_)
+        sil_scores.append(silhouette_score(X, lbl))
+    best_k = 2 + int(np.argmax(sil_scores))
+    return best_k, inertia, sil_scores
+
+# DBSCAN 
+def fit_dbscan(X, rfm, eps=0.42, min_samples=8):
+    rfm["DBSCAN_Cluster"] = DBSCAN(eps=eps, min_samples=min_samples).fit_predict(X)
+    n_clusters = len(set(rfm["DBSCAN_Cluster"])) - (-1 in rfm["DBSCAN_Cluster"].values)
+    n_noise    = (rfm["DBSCAN_Cluster"] == -1).sum()
+    return n_clusters, n_noise
+\end{lstlisting}
+
+
+% ====================================================================
+\section{Conclusions \& Recommendations}
+% ====================================================================
+
+\subsection{Key Findings}
+
+\begin{enumerate}[leftmargin=1.8em, itemsep=5pt]
+  \item \textbf{Five well-separated segments emerge from RFM space.} The Silhouette Score
+        of 0.499 at K=5 confirms meaningful cluster structure that aligns with established
+        direct-marketing archetypes.
+
+  \item \textbf{Champions (18\%) disproportionately drive revenue.} With an average spend
+        of £5,845 and 28 purchases per year, Champions generate roughly \textbf{8$\times$}
+        the revenue of an average At-Risk customer. Protecting this segment is the
+        single most impactful CRM action.
+
+  \item \textbf{21.6\% of customers are At-Risk} — already showing reduced engagement
+        but not yet lost. A targeted win-back campaign on this segment offers the best
+        return on marketing investment.
+
+  \item \textbf{Log-transforming Frequency and Monetary is essential.} Without it, the
+        top 1\% of high-volume buyers would collapse K-Means centroids toward the
+        extreme, producing one ``whale'' cluster and one poorly-defined mass cluster.
+
+  \item \textbf{DBSCAN is a useful complement}, especially for detecting noise/outlier
+        customers and discovering non-spherical density pockets, though K-Means
+        produces more interpretable, actionable centroids for this use case.
+\end{enumerate}
+
+\subsection{Limitations}
+
+\begin{itemize}[leftmargin=1.5em, itemsep=3pt]
+  \item The dataset covers only 13 months; seasonal purchasing patterns could shift
+        segment membership significantly over a longer window.
+  \item DBSCAN $\varepsilon$ was chosen heuristically — a k-distance plot analysis
+        would provide a more principled setting.
+  \item Segment labels are derived from heuristic thresholds; in production, a business
+        analyst should validate label assignments against CRM intuition.
+  \item RFM ignores product category, geography, and channel — richer features could
+        yield more granular segments.
+\end{itemize}
+
+\subsection{Next Steps}
+
+\begin{itemize}[leftmargin=1.5em, itemsep=3pt]
+  \item Integrate segment labels into the CRM system for automated campaign routing
+  \item Re-run segmentation monthly to track customers transitioning between segments
+  \item Evaluate Gaussian Mixture Models as a soft-assignment alternative to K-Means
+  \item Add product category affinity features for category-level micro-segmentation
+  \item Build a Segment Migration Dashboard showing cohort flows month-over-month
+\end{itemize}
+
+
+% ====================================================================
+\section*{References}
+% ====================================================================
+
+\begin{enumerate}[leftmargin=1.5em, itemsep=3pt, label={[\arabic*]}]
+  \item Daqing Chen et al.\ (2012). Data mining for the online retail industry.
+        \textit{Journal of Database Marketing \& Customer Strategy Management},
+        19(3), 197--208.
+  \item Pedregosa, F. et al.\ (2011). Scikit-learn: Machine Learning in Python.
+        \textit{Journal of Machine Learning Research}, 12, 2825--2830.
+  \item Hughes, A.\ M.\ (1994). Strategic Database Marketing. Probus Publishing.
+  \item Ester, M. et al.\ (1996). A density-based algorithm for discovering clusters
+        in large spatial databases with noise. \textit{Proceedings of KDD-96}.
+  \item Rousseeuw, P.\ J.\ (1987). Silhouettes: a graphical aid to the interpretation
+        and validation of cluster analysis.
+        \textit{Journal of Computational and Applied Mathematics}, 20, 53--65.
+\end{enumerate}
+
+\vspace{1.2cm}
+\hrule
+\vspace{0.4cm}
+{\small\color{medgray}\textit{Reproduce all figures by running \texttt{python customer\_segmentation.py --data Online\_Retail.xlsx}.
+Pipeline is fully modular — see \texttt{README.md} for setup instructions.}}
+
+\end{document}
